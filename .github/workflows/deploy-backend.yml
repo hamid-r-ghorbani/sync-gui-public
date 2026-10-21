@@ -1,0 +1,55 @@
+name: Deploy backend
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-backend
+  cancel-in-progress: false
+
+env:
+  DEPLOY_HOST: 185.8.172.66
+  DEPLOY_PORT: "1816"
+  DEPLOY_USER: root
+  DEPLOY_PATH: /home/sinoh2/domains/files_program/user/iron
+
+jobs:
+  deploy:
+    name: Deploy backend to server
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Configure SSH
+        shell: bash
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SERVER_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SERVER_KNOWN_HOSTS }}
+        run: |
+          test -n "$SSH_PRIVATE_KEY" || { echo "SERVER_SSH_KEY is not configured" >&2; exit 1; }
+          test -n "$SSH_KNOWN_HOSTS" || { echo "SERVER_KNOWN_HOSTS is not configured" >&2; exit 1; }
+          install -m 700 -d "$HOME/.ssh"
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$HOME/.ssh/id_ed25519"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/id_ed25519"
+          chmod 644 "$HOME/.ssh/known_hosts"
+
+      - name: Sync backend
+        shell: bash
+        run: |
+          test -d backend/iron || { echo "backend/iron does not exist" >&2; exit 1; }
+          rsync --archive --compress --itemize-changes \
+            --exclude='.git/' \
+            --exclude='.env' \
+            --rsh="ssh -p $DEPLOY_PORT" \
+            backend/iron/ \
+            "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/"
