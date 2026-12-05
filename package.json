@@ -5,7 +5,7 @@
   "private": true,
   "repository": {
     "type": "git",
-    "url": "https://github.com/hamidrg20001379/sync-gui-public.git"
+    "url": "https://github.com/hamid-r-ghorbani/sync-gui-public.git"
   },
   "scripts": {
     "dev": "next dev --webpack --port 49173",
